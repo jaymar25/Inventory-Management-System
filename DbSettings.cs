@@ -1,7 +1,5 @@
 ﻿namespace ClothingInventory.Data
 {
-    // The database connection lives in ONE place. To point the app at another server,
-    // put a connection string in a file called database.txt next to the app (no rebuild needed).
     public static class DbSettings
     {
         private const string DefaultConnection =
@@ -25,7 +23,7 @@
             }
             catch
             {
-                // Fall back to the default below
+                
             }
 
             return DefaultConnection;
