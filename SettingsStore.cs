@@ -2,7 +2,6 @@
 
 namespace ClothingInventory.Data
 {
-    // Small key/value table for app settings (the staff PIN hash and lockout state)
     public static class SettingsStore
     {
         private static readonly object Gate = new();
