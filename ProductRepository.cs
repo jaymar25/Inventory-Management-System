@@ -18,8 +18,7 @@ namespace ClothingInventory.Data
             conn.Open();
             return conn;
         }
-
-        // ---------- Setup (runs once per launch) ----------
+        
         public void Initialize()
         {
             lock (InitLock)
@@ -67,8 +66,6 @@ namespace ClothingInventory.Data
                 SeedUser(conn, "staff", "staff123", "Staff");
                 SeedUser(conn, "customer", "customer123", "Customer");
 
-
-                // Sample data only for a brand-new install (not when an old clothing.db is waiting to be imported)
                 bool oldFile = File.Exists(Path.Combine(AppContext.BaseDirectory, "clothing.db"));
                 if (!oldFile)
                 {
@@ -107,7 +104,6 @@ namespace ClothingInventory.Data
             }
             catch (SqlException)
             {
-                // No permission to create it (or to reach master): carry on if the database already exists
                 using var probe = new SqlConnection(DbSettings.ConnectionString);
                 probe.Open();
             }
@@ -119,8 +115,7 @@ namespace ClothingInventory.Data
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
-
-        // ---------- Reading ----------
+        
         private static string Str(SqlDataReader r, string column)
         {
             int i = r.GetOrdinal(column);
@@ -175,7 +170,6 @@ namespace ClothingInventory.Data
             return results;
         }
 
-        // Products at or below the given stock level, lowest first (delisted items are ignored)
         public List<Product> GetLowStock(int level)
         {
             var results = new List<Product>();
@@ -190,7 +184,6 @@ namespace ClothingInventory.Data
             return results;
         }
 
-        // True if another product (listed or delisted) has the same name, size and colour
         public bool Exists(string name, string size, string color, int? excludeId = null)
         {
             using var conn = Open();
@@ -209,7 +202,6 @@ namespace ClothingInventory.Data
             return (int)cmd.ExecuteScalar()! > 0;
         }
 
-        // ---------- Writing ----------
         private static void AddFields(SqlCommand cmd, Product p)
         {
             cmd.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = p.Name;
@@ -250,7 +242,6 @@ namespace ClothingInventory.Data
             return cmd.ExecuteNonQuery() > 0;
         }
 
-        // Adds stock, unless the total would pass the limit (checked inside the same SQL statement)
         public RestockOutcome Restock(int productId, int amount, int maxStock)
         {
             using var conn = Open();
@@ -265,14 +256,12 @@ namespace ClothingInventory.Data
                 if (cmd.ExecuteNonQuery() > 0) return RestockOutcome.Done;
             }
 
-            // Nothing updated: either the item doesn't exist or the restock would pass the limit
             using var check = conn.CreateCommand();
             check.CommandText = "SELECT COUNT(*) FROM dbo.Products WHERE Id = @id;";
             check.Parameters.Add("@id", SqlDbType.Int).Value = productId;
             return (int)check.ExecuteScalar()! > 0 ? RestockOutcome.OverLimit : RestockOutcome.NotFound;
         }
 
-        // Delist (false) or relist (true) an item
         public bool SetActive(int productId, bool active)
         {
             using var conn = Open();
@@ -292,7 +281,6 @@ namespace ClothingInventory.Data
             return (int)cmd.ExecuteScalar()! > 0;
         }
 
-        // Permanent delete; refuses (returns false) if the product has any sales
         public bool Delete(int productId)
         {
             using var conn = Open();
@@ -304,7 +292,6 @@ namespace ClothingInventory.Data
             return cmd.ExecuteNonQuery() > 0;
         }
 
-        // Reduces stock and records the sale together; false if there isn't enough stock or the item is delisted
         public bool RecordSale(int productId, int quantity)
         {
             using var conn = Open();
@@ -340,7 +327,6 @@ namespace ClothingInventory.Data
             return true;
         }
 
-        // Sales newest first; pass a date to see only that day's sales, or null for all
         public List<SaleRecord> GetSales(DateTime? day)
         {
             var results = new List<SaleRecord>();
@@ -406,7 +392,6 @@ namespace ClothingInventory.Data
             cmd.ExecuteNonQuery();
         }
 
-        // Returns the role ("Staff" / "Customer") if login is valid, otherwise null
         public string? Login(string username, string password)
         {
             using var conn = Open();
@@ -420,7 +405,6 @@ namespace ClothingInventory.Data
             return VerifyPassword(password, r.GetString(0)) ? r.GetString(1) : null;
         }
 
-        // Optional: customer self-registration
         public bool RegisterCustomer(string username, string password)
         {
             using var conn = Open();
